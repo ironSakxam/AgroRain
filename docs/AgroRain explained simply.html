@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgroRain explained simply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef4f2; --surface:#ffffff; --ink:#1b2a24; --muted:#4f6159;
+  --green:#2f6b3a; --green-soft:#d9eddc; --blue:#1f4e79; --blue-soft:#dbe9f5;
+  --amber:#8a5a00; --amber-soft:#fbeccb; --red:#9b2c2c; --red-soft:#f8dada; --line:#c9d8d0;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#13201b; --surface:#1b2c25; --ink:#e6efe9; --muted:#a6b8ae;
+    --green:#7fcf8e; --green-soft:#21402a; --blue:#8fc0ee; --blue-soft:#1d3550;
+    --amber:#f0c36a; --amber-soft:#4a3a14; --red:#f2a0a0; --red-soft:#4d2323; --line:#2e463b;
+  }
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.6 "Nunito Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:0 20px 80px}
+h1,h2,h3{font-family:"Bricolage Grotesque","Nunito Sans",system-ui,sans-serif;line-height:1.15;margin:0}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(1.5rem,4.5vw,2rem);font-weight:700;margin:64px 0 12px}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0 0 14px}
+.lead{font-size:1.2rem;color:var(--muted);max-width:34em}
+.hero{padding:56px 0 8px}
+.problem{margin:28px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.problem li{background:var(--red-soft);color:var(--ink);border-left:6px solid var(--red);padding:12px 16px;border-radius:4px}
+.demo{background:var(--surface);border:2px solid var(--blue);border-radius:16px;padding:22px;margin-top:16px}
+.demo label{font-weight:700;display:block;margin-bottom:6px}
+.demo input[type=range]{width:100%;accent-color:var(--blue);height:32px}
+.mm{font:800 2.6rem/1 "Bricolage Grotesque",system-ui,sans-serif;color:var(--blue)}
+.verdict{background:var(--blue-soft);border-radius:8px;padding:12px 14px;margin:14px 0 16px}
+.rows{display:grid;gap:10px}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.chip{font-weight:700;font-size:.95rem;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.safe{background:var(--green-soft);color:var(--green)}
+.warn{background:var(--amber-soft);color:var(--amber)}
+.bad{background:var(--red-soft);color:var(--red)}
+.note{font-size:.9rem;color:var(--muted);margin-top:12px}
+.steps{list-style:none;margin:20px 0 0;padding:0;counter-reset:s;position:relative}
+.steps::before{content:"";position:absolute;left:19px;top:8px;bottom:8px;width:3px;background:var(--line)}
+.steps li{counter-increment:s;position:relative;padding:0 0 30px 62px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:var(--green);color:var(--bg);font:800 1.1rem/40px "Bricolage Grotesque",system-ui,sans-serif;text-align:center}
+.steps p{margin:6px 0}
+.file{display:inline-block;font:600 .9rem/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--green-soft);color:var(--green);padding:2px 8px;border-radius:4px;margin:2px 4px 2px 0}
+.tool{color:var(--muted);font-size:.95rem}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.box{background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:16px}
+.box.a{border-color:var(--green)}
+.box.b{border-color:var(--blue)}
+@media(max-width:560px){.split{grid-template-columns:1fr}}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto;font:.9rem/1.5 ui-monospace,Menlo,Consolas,monospace;margin:14px 0 0}
+dl{margin:16px 0 0}
+dt{font-weight:700;margin-top:14px}
+dd{margin:2px 0 0;color:var(--muted)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<section class="hero">
+  <h1>AgroRain tells a farmer if rain will ruin today’s work.</h1>
+  <p class="lead">Nepal has 77 districts. We use satellite rain data to guess how much rain each one will get, then turn that number into plain advice: spread fertilizer or wait, plant rice or wait, harvest or cover up.</p>
+</section>
+
+<h2>Why bother?</h2>
+<p>Normal weather apps say “18 mm of rain.” A farmer needs to know what to do about it.</p>
+<ul class="problem">
+  <li>Forecasts are too wide. Terai plains and high hills get very different rain.</li>
+  <li>Numbers have no meaning. “18 mm” does not say “don’t spread urea today.”</li>
+  <li>Urea (nitrogen fertilizer) spread before heavy rain washes away. Money gone, soil damaged.</li>
+</ul>
+
+<h2>Try the idea yourself</h2>
+<p>Move the slider as if it were the model’s rain guess for one district tomorrow. Watch the advice change.</p>
+<div class="demo">
+  <label for="mm">Predicted rain tomorrow</label>
+  <div><span class="mm" id="mmv">0</span> <span>mm</span></div>
+  <input type="range" id="mm" min="0" max="80" value="0" step="1">
+  <div class="verdict" id="verdict" aria-live="polite"></div>
+  <div class="rows">
+    <div class="row"><span>Urea fertilizer</span><span class="chip" id="c1"></span></div>
+    <div class="row"><span>Paddy (rice) transplanting</span><span class="chip" id="c2"></span></div>
+    <div class="row"><span>Harvest and drying</span><span class="chip" id="c3"></span></div>
+  </div>
+  <p class="note">These cut-off numbers are examples. We set the real ones with crop research later.</p>
+</div>
+
+<h2>The one clever trick</h2>
+<p>Most rainfall models guess a small number like 0.8 mm even on a clear sunny day. That is wrong and confusing. So we use two models, one after the other. This is called a hurdle model: rain has to jump the first hurdle before we measure it.</p>
+<div class="split">
+  <div class="box a"><h3>Model 1: will it rain?</h3><p>Only answers yes or no. If no, we print exactly 0.0 mm and stop.</p></div>
+  <div class="box b"><h3>Model 2: how much?</h3><p>Only runs when Model 1 says yes. Trained only on rainy days, so it learns real rain amounts.</p></div>
+</div>
+
+<h2>How we build it, step by step</h2>
+<p>Do them in this order. Each step gives you something the next step needs.</p>
+<ol class="steps">
+  <li>
+    <h3>Get the satellite rain data</h3>
+    <p>Download daily rain for Nepal from CHIRPS v3 (Climate Hazards Group InfraRed Precipitation with Station data). Think of it as a big grid of squares, each about 5 km wide, with a rain number per day.</p>
+    <span class="file">src/data/fetcher.py</span><span class="file">data/raw/</span>
+  </li>
+  <li>
+    <h3>Cut the grid into districts</h3>
+    <p>Lay Nepal’s district borders (a GeoJSON map file) over the grid. For each district and day, average the squares inside it. Now you have one rain number per district per day.</p>
+    <span class="file">src/data/mapper.py</span><span class="file">data/processed/</span>
+    <p class="tool">Tool: GeoPandas, a Python library for map data.</p>
+  </li>
+  <li>
+    <h3>Make clues for the models</h3>
+    <p>Rain tomorrow depends on rain before. Add columns like rain 1 day ago, 3 days ago, 7 days ago, the 7-day average, and which season it is. These are called lag features.</p>
+    <span class="file">src/features/build_features.py</span>
+  </li>
+  <li>
+    <h3>Train the two models</h3>
+    <p>Model 1 is an XGBClassifier (XGBoost means eXtreme Gradient Boosting). Model 2 is an XGBRegressor trained only on days where rain was above zero. Test both on days they have never seen.</p>
+    <span class="file">src/models/train.py</span><span class="file">src/models/predict.py</span>
+  </li>
+  <li>
+    <h3>Write the advice rules</h3>
+    <p>Plain if-then code. If predicted rain is above some number, urea is unsafe. No machine learning here, just rules a farmer can understand. Start with rice, maize and wheat.</p>
+    <span class="file">src/features/advisories.py</span>
+  </li>
+  <li>
+    <h3>Show it in a dashboard</h3>
+    <p>Pick a district, see the rain forecast, a trend chart, and colored advice badges. Streamlit builds a web page from Python with very little code.</p>
+    <span class="file">src/ui/app.py</span>
+    <p class="tool">Tools: Streamlit for the page, Plotly Express for charts.</p>
+  </li>
+</ol>
+
+<h2>The whole thing in one line</h2>
+<pre>satellite grid -> district averages -> clues -> Model 1 (rain?) -> Model 2 (how much?) -> advice rules -> dashboard</pre>
+
+<h2>Folder layout</h2>
+<pre>agrorain/
+  data/        raw/  processed/  geo/
+  notebooks/   (experiments)
+  src/
+    data/      fetcher.py  mapper.py
+    features/  build_features.py  advisories.py
+    models/    train.py  predict.py
+    ui/        app.py
+  tests/
+  README.md  requirements.txt</pre>
+
+<h2>Words you will see</h2>
+<dl>
+  <dt>mm (millimetre)</dt><dd>How deep the rain would be if it stayed on flat ground. 10 mm is a decent shower.</dd>
+  <dt>Raster</dt><dd>A picture made of grid squares, where every square holds a number. The satellite data is one.</dd>
+  <dt>Lag feature</dt><dd>Yesterday’s (or last week’s) value, used as a clue for tomorrow.</dd>
+  <dt>Zero-inflated</dt><dd>Lots of days have exactly zero rain, which confuses normal models.</dd>
+  <dt>Rule engine</dt><dd>A bunch of if-then checks that turn a number into advice.</dd>
+</dl>
+
+</main>
+<script>
+(function(){
+  var s=document.getElementById('mm'),out=document.getElementById('mmv'),v=document.getElementById('verdict');
+  var c=[document.getElementById('c1'),document.getElementById('c2'),document.getElementById('c3')];
+  function set(el,cls,t){el.className='chip '+cls;el.textContent=t}
+  function run(){
+    var m=+s.value;out.textContent=m;
+    v.textContent=m===0?'Model 1 says no rain, so the answer is exactly 0.0 mm.':'Model 1 says rain is likely. Model 2 guesses about '+m+' mm.';
+    if(m<5)set(c[0],'safe','Safe to apply');else if(m<15)set(c[0],'warn','Wait a day');else set(c[0],'bad','Unsafe: will wash off');
+    if(m<5)set(c[1],'warn','Dry: check field water');else if(m<=40)set(c[1],'safe','Good window');else set(c[1],'bad','Too heavy: seedlings may wash out');
+    if(m<2)set(c[2],'safe','Good to harvest');else if(m<10)set(c[2],'warn','Cover the crop');else set(c[2],'bad','Delay harvest');
+  }
+  s.addEventListener('input',run);run();
+})();
+</script>
+</body>
+</html>

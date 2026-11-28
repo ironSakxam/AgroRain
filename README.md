@@ -8,8 +8,9 @@ AgroRain uses rainfall data and machine-learning models to predict rainfall for 
 
 ## Project Members
 
-- Alex Adhikari
-- Trishna Maharjan
+- [Alex Adhikari](https://github.com/Coolcasca)
+- [Trishna Maharjan](https://github.com/owikwoik)
+- [Saksham](https://github.com/ironSakxam)
 
 ## Objective
 
@@ -128,6 +129,19 @@ The following examples illustrate how rainfall predictions may be used:
 | 10 mm or more | Consider delaying harvest or drying |
 
 These values are demonstration thresholds, not official agronomic recommendations. Final thresholds require validation with agricultural experts.
+
+## Dataset Preparation
+
+Source CSV files are stored in `docs/Raw Datasets/`. The curation script standardizes district names, adds province mappings, creates province-level aggregates, and writes generated CSV files to `docs/curated Datasets/`.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+python scripts\curate_csvs.py
+```
+
+The script reports districts and legacy zones that require manual administrative-boundary review in `docs/curated Datasets/curation_manifest.csv`.
 
 ## Responsible Use
 
