@@ -1,10 +1,10 @@
 # AgroRain
 
-**District-wise rainfall prediction and agricultural guidance for Nepal**
+**Province-wise rainfall forecasting and agricultural guidance for Nepal**
 
-AgroRain uses rainfall data and machine-learning models to predict rainfall for individual districts in Nepal. The goal is to translate rainfall forecasts into practical agricultural advice, such as whether to apply fertilizer, transplant rice, or delay harvesting.
+AgroRain aims to turn historical rainfall and climate data into practical, province-level forecasts and agricultural guidance—for example, whether to apply fertilizer, transplant rice, or delay harvesting.
 
-> AgroRain is a student group project in its research and model-development stage.
+> AgroRain is a student group project in its research and model-development stage. District-level data is not sufficiently available for reliable district-wise forecasting, so the project will focus on Nepal's provinces.
 
 ## Project Members
 
@@ -14,125 +14,98 @@ AgroRain uses rainfall data and machine-learning models to predict rainfall for 
 
 ## Objective
 
-Agricultural decisions depend on rainfall amount and timing, not only on whether rain is likely. AgroRain will estimate the rainfall amount for each district and compare the result with crop-specific advisory thresholds.
+Rainfall amount and timing both affect agricultural decisions. AgroRain will forecast rainfall for each province from its historical time series, then compare the forecast with crop-specific advisory thresholds. It will not present these results as district-level forecasts.
 
-## District-wise Prediction
+## Forecasting Scope
 
-The prediction target is organized by district:
+The prediction unit is a **province and forecast date**:
 
 ```text
-district + recent rainfall + climate features + season
-    -> predicted rainfall for the district
-    -> district-specific agricultural advice
+province rainfall history + time and climate features
+    -> forecast rainfall for that province
+    -> province-level agricultural guidance
 ```
 
-Each district will have its own forecast based on historical rainfall patterns and relevant climatic features. The system will present:
+The intended output includes:
 
-- Predicted rainfall in millimetres
-- District name and forecast date
-- No-rain or rainfall indication
-- Agricultural advice based on the predicted amount
-- Prediction confidence, uncertainty, and data freshness where available
+- Forecast rainfall in millimetres
+- Province and forecast date
+- A clear rain/no-rain indication
+- Agricultural guidance based on the forecast amount
+- Uncertainty and the latest data date, where available
 
-## Proposed Model
+The forecast horizon and time granularity will be selected after checking data coverage and the intended use case.
 
-AgroRain will use a **hurdle model** because many days have zero rainfall, while normal regression models can produce small, misleading rain values on dry days.
+## Modeling Roadmap: Time-Series XGBoost
 
-### Stage 1: Rain / No-Rain Classification
+XGBoost is a supervised learning algorithm, not a time-series model by itself. AgroRain will represent each province's time series using features calculated only from information available before the forecast date.
 
-An XGBoost classifier will predict whether rainfall will occur in a district on a given day.
+```mermaid
+flowchart LR
+    A[Inspect and curate province data] --> B[Build time-ordered province series]
+    B --> C[Create lag and rolling-window features]
+    C --> D[Train XGBoost and baseline models]
+    D --> E[Evaluate with chronological backtests]
+    E --> F[Select model and forecast horizon]
+    F --> G[Generate province forecasts]
+    G --> H[Apply reviewed advisory rules]
+    E -. iterate .-> C
+```
 
-- **Output:** Rain or no rain
-- **If no rain:** the final prediction is 0.0 mm
-- **If rain:** the rainfall amount model continues to the next stage
+### Planned stages
 
-### Stage 2: Rainfall Amount Regression
+1. **Validate the data** — Confirm province mappings, date coverage, duplicate handling, missing values, units, and how subnational records represent rainfall. Keep the provenance of each curated series.
+2. **Establish baselines** — Evaluate simple persistence and seasonal-naive forecasts before using a more complex model.
+3. **Engineer time-series features** — For each province, create past-rainfall lags, rolling sums or averages, calendar and seasonal features, and only climate variables that are available at prediction time. Never use future observations to construct a feature.
+4. **Train XGBoost** — Start with a rainfall-amount regressor. Because rainfall contains many zero-rain observations, compare it with a two-stage alternative: an XGBoost rain/no-rain classifier followed by an amount regressor for rainy observations. Keep the simpler approach unless the comparison supports the extra complexity.
+5. **Backtest chronologically** — Train on earlier dates and validate on later dates using rolling-origin evaluation. Reserve the latest period for a final holdout where data length permits; do not randomly shuffle time-series rows.
+6. **Compare and select** — Compare XGBoost against the baselines across provinces, seasons, and heavy-rain events. Tune using validation periods only and document the selected features, horizon, and limitations.
+7. **Prepare forecasts and guidance** — Produce province-level outputs with data-freshness and uncertainty context, then connect them to transparent agricultural rules reviewed for relevant crops and seasons.
 
-An XGBoost regressor will estimate how much rain will fall.
+### Evaluation
 
-- The regressor will be trained only with days that experienced rainfall.
-- It will learn rainfall amounts instead of mixing dry and wet days.
-- It will use recent rainfall, seasonal, and climate features.
+Report metrics that reflect both ordinary and extreme rainfall, such as:
 
-### Stage 3: Agricultural Advisory Rules
+- **MAE** and **RMSE** for rainfall amounts
+- Rain/no-rain **precision, recall, and F1-score** when evaluating a two-stage model
+- Performance by province, season, and heavy-rain event
+- Comparison with persistence and seasonal-naive baselines
 
-A transparent rule engine will convert rainfall predictions into suggestions:
-
-- Fertilizer application
-- Paddy transplanting
-- Harvesting and crop drying
-- Crop protection
-
-The rules will be verified for the relevant crops, soils, seasons, and districts before being presented as recommendations.
-
-## Model Input Features
-
-The model may use:
-
-- Rainfall on previous days
-- 3-day, 7-day, and longer-period rainfall averages
-- District location
-- Month and season
-- Temperature
-- Humidity
-- Pressure
-- Wind speed
-- Other climate variables that improve validation performance
+Avoid relying on a single overall score: results should make it clear where the model performs well or poorly.
 
 ## Data
 
-The project data includes national, province, district, and legacy-zone rainfall information for Nepal.
+The repository contains national and subnational rainfall data, district-level source files with limited coverage, historical legacy-zone records, and climate data. Since district-level coverage is insufficient for the planned predictions, the modeling target is province-level rainfall.
 
-The main available data sources are:
+Available sources include:
 
-- Daily district rainfall records
+- Province-level subnational rainfall records
 - National rainfall records
-- Province-level subnational rainfall
-- District monthly climate records
-- Historical 14-zone rainfall records
-- Supporting rainfall forecasting research papers
+- District rainfall records, used only where appropriate for data exploration or aggregation
+- District and province monthly climate records
+- Historical 14-zone rainfall records, which require careful administrative-boundary mapping
+- Supporting rainfall-forecasting research papers
 
-Some district names and legacy administrative zones require review because Nepal's administrative boundaries have changed. Records that cannot be assigned unambiguously will not be forced into a modern province or district.
-
-## Research References
-
-The project is supported by research on rainfall prediction, machine-learning methods, zero-inflated precipitation, XGBoost, Random Forest, regression models, and Nepal-specific weather forecasting.
-
-The supporting papers are available in [docs/research papers](docs/research%20papers/). They help inform the proposed hurdle model, feature selection, model evaluation, and rainfall-specific challenges.
-
-The papers are included as supporting research and may be cited in the project report and future academic documentation.
-
-## Model Evaluation
-
-Model performance will be measured using time-based validation, ensuring that earlier observations are used to predict later observations rather than randomly mixing future and past data.
-
-Possible evaluation measures include:
-
-- Classification accuracy and F1-score for rain/no-rain prediction
-- ROC-AUC and precision-recall metrics
-- Mean absolute error for rainfall amount
-- Root mean squared error
-- District-wise performance comparison
-- Performance across seasons and extreme rainfall events
+Nepal's administrative boundaries have changed over time. Do not assign a historical district or legacy zone to a modern province unless the mapping is unambiguous. Document aggregation and mapping decisions, and exclude unresolved records rather than silently forcing a match.
 
 ## Agricultural Interpretation
 
-The following examples illustrate how rainfall predictions may be used:
+The following examples illustrate how rainfall forecasts may inform guidance:
 
-| Predicted rainfall | Example interpretation |
+| Forecast rainfall | Example interpretation |
 |---|---|
 | Below 5 mm | Lower wash-off risk |
-| 5-14 mm | Consider delaying fertilizer application |
+| 5–14 mm | Consider delaying fertilizer application |
 | 15 mm or more | High wash-off risk |
 | Below 2 mm | Potentially suitable for harvesting or drying |
-| 2-9 mm | Protect harvested crops |
+| 2–9 mm | Protect harvested crops |
 | 10 mm or more | Consider delaying harvest or drying |
 
-These values are demonstration thresholds, not official agronomic recommendations. Final thresholds require validation with agricultural experts.
+These are demonstration thresholds, not official agronomic recommendations. Final thresholds require validation with agricultural experts and should account for crop, soil, season, and local conditions. Province-level forecasts cannot represent every local microclimate.
 
 ## Dataset Preparation
 
-Source CSV files are stored in `docs/Raw Datasets/`. The curation script standardizes district names, adds province mappings, creates province-level aggregates, and writes generated CSV files to `docs/curated Datasets/`.
+Source CSV files are stored in [`docs/Raw Datasets/`](docs/Raw%20Datasets/). The curation script standardizes district names, adds province mappings, creates province-level datasets, and writes generated CSV files to [`docs/curated Datasets/`](docs/curated%20Datasets/).
 
 ```bash
 python -m venv .venv
@@ -141,14 +114,19 @@ python -m pip install -r requirements.txt
 python scripts\curate_csvs.py
 ```
 
-The script reports districts and legacy zones that require manual administrative-boundary review in `docs/curated Datasets/curation_manifest.csv`.
+The script reports districts and legacy zones that need manual administrative-boundary review in `docs/curated Datasets/curation_manifest.csv`.
+
+## Research References
+
+Research on rainfall prediction, machine learning, zero-inflated precipitation, XGBoost, and Nepal-specific weather forecasting informs the modeling roadmap. Supporting papers are available in [`docs/research papers/`](docs/research%20papers/).
 
 ## Responsible Use
 
-- Predictions are probabilistic and should not replace local observation or expert advice.
-- The system should clearly identify uncertainty and the date of the latest available data.
-- District-wise results must be interpreted in the context of local geography and microclimates.
-- Advisory thresholds should be crop-, soil-, season-, and district-specific.
+- Forecasts are estimates, not a replacement for local observation or expert advice.
+- Clearly show uncertainty, the forecast date, and the latest available data date.
+- Describe results as province-level; do not imply district-level precision.
+- Review advisory thresholds with agricultural experts before presenting them as recommendations.
+- Monitor errors across provinces, seasons, and extreme rainfall events.
 
 ## License
 
