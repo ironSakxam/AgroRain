@@ -130,4 +130,4 @@ Research on rainfall prediction, machine learning, zero-inflated precipitation, 
 
 ## License
 
-No license is currently included. A license should be added before public distribution or deployment.
+No license is currently included. 
