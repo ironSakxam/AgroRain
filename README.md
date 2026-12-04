@@ -8,8 +8,8 @@ AgroRain aims to turn historical rainfall and climate data into practical, provi
 
 ## Project Members
 
-- [Alex Adhikari](https://github.com/Coolcasca)
-- [Trishna Maharjan](https://github.com/owikwoik)
+- [Alex Adhikari](https://github.com/owikowik)
+- [Trishna Maharjan](https://github.com/Coolcasca)
 - [Saksham](https://github.com/ironSakxam)
 
 ## Objective
