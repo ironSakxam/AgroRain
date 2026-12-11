@@ -2,7 +2,7 @@
 
 **Province-wise rainfall forecasting and agricultural guidance for Nepal**
 
-AgroRain aims to turn historical rainfall and climate data into practical, province-level forecasts and agricultural guidance—for example, whether to apply fertilizer, transplant rice, or delay harvesting.
+AgroRain aims to turn historical rainfall and climate data into practical, province-level forecasts and agricultural guidance—for example, whether to apply fertilizer, transplant rice, or delay harvesting. The first implemented model is a research baseline for Koshi Province only; it does not yet generate agricultural guidance.
 
 > AgroRain is a student group project in its research and model-development stage. District-level data is not sufficiently available for reliable district-wise forecasting, so the project will focus on Nepal's provinces.
 
@@ -14,64 +14,60 @@ AgroRain aims to turn historical rainfall and climate data into practical, provi
 
 ## Objective
 
-Rainfall amount and timing both affect agricultural decisions. AgroRain will forecast rainfall for each province from its historical time series, then compare the forecast with crop-specific advisory thresholds. It will not present these results as district-level forecasts.
+Rainfall amount and timing both affect agricultural decisions. The long-term goal is to forecast rainfall at province level and compare forecasts with reviewed crop-specific advisory thresholds. V1 is restricted to Koshi and makes no advisory recommendation.
 
-## Forecasting Scope
+## Model V1: Koshi Monthly Rainfall
 
-The prediction unit is a **province and forecast date**:
+V1 is a supervised **regression** model: it predicts the next calendar month's continuous rainfall amount in millimetres for Koshi. It is not a rain/no-rain classifier. The model uses only one month's prior observations and the forecast month's season:
 
-```text
-province rainfall history + time and climate features
-    -> forecast rainfall for that province
-    -> province-level agricultural guidance
+- Previous-month rainfall (`rainfall_mm`)
+- Previous-month temperature, humidity, pressure, and 10 m wind speed
+- Sine and cosine encodings of the forecast month
+
+The source is `docs/curated Datasets/province_monthly_climate_curated.csv`. Its `province` field is created by `scripts/curate_csvs.py` using the project's district-to-province mapping; the Koshi subset has 468 consecutive monthly rows from January 1981 through December 2019, with a valid rainfall label in every row. `rainfall_mm` is the mean of available mapped district-level `PRECTOT` observations, not a district forecast or a spatially uniform provincial measurement. The model filters the explicit `province == "Koshi"` value and does not infer geography from names at training time.
+
+### Pipeline
+
+1. **Input data:** read the curated monthly climate CSV, requiring province, date, rainfall, temperature, humidity, pressure, and wind columns.
+2. **Koshi filtering and validation:** keep only the exact Koshi province value; reject invalid dates and duplicate months; discard rows without a rainfall label; reject negative rainfall. Months with no adjacent next-month observation are not used as training examples.
+3. **Preprocessing:** for each example, use the previous month's five climate values and encode the target month with sine/cosine. Missing predictor values are imputed using medians computed from training data only. Metadata, province names, and target-month climate values are not model features.
+4. **Training:** train an XGBoost regressor with fixed, recorded parameters. Keep time order: 70% training, 15% validation, and 15% final test. The validation period is reported separately; the final model is refit on train plus validation. The final test period is not used for fitting or parameter selection.
+5. **Evaluation:** report mean absolute error (MAE) and root mean squared error (RMSE), in millimetres, alongside a seasonal-naive baseline (rainfall from the same month one year earlier).
+6. **Saved model:** training writes `outputs/koshi_monthly_rainfall_model/model.json`, `metadata.json` (including preprocessing medians and model parameters), and `metrics.json`. The XGBoost JSON model is reloaded for inference.
+7. **Prediction:** supply exactly one latest observed Koshi month using the same input columns. The model returns the following month's predicted rainfall in millimetres; negative predictions are clipped to zero.
+
+### V1 evaluation
+
+Measured by running the training command on the repository's curated data:
+
+| Period | Method | Samples | MAE (mm) | RMSE (mm) |
+|---|---|---:|---:|---:|
+| Validation (2008-04 to 2014-01) | XGBoost | 70 | 39.90 | 62.67 |
+| Validation (2008-04 to 2014-01) | Seasonal naive | 70 | 38.52 | 61.23 |
+| Final test (2014-02 to 2019-12) | XGBoost | 71 | 47.38 | 72.58 |
+| Final test (2014-02 to 2019-12) | Seasonal naive | 71 | 45.41 | 82.11 |
+
+XGBoost has worse validation MAE and RMSE than the baseline. On the final test it has worse MAE but better RMSE. These results do not establish that it is consistently better or accurate; the test set is small and the final-period behavior varies by metric.
+
+### Setup, training, and prediction
+
+From the repository root:
+
+```powershell
+python -m pip install -r requirements.txt
+python scripts\koshi_rainfall_model.py train
+python scripts\koshi_rainfall_model.py predict --input latest_koshi_month.csv
+python -m unittest discover -s tests -v
 ```
 
-The intended output includes:
+`latest_koshi_month.csv` must contain one row with `province,date,rainfall_mm,temperature_c,humidity_percent,pressure_kpa,wind_speed_10m`. `province` must be exactly `Koshi`; `date` identifies the observed month. For example, the last available repository row is December 2019, so using it would forecast January 2020—not a current forecast. Input values for predictors may be missing and are imputed from the saved training medians.
 
-- Forecast rainfall in millimetres
-- Province and forecast date
-- A clear rain/no-rain indication
-- Agricultural guidance based on the forecast amount
-- Uncertainty and the latest data date, where available
+### Limitations
 
-The forecast horizon and time granularity will be selected after checking data coverage and the intended use case.
-
-## Modeling Roadmap: Time-Series XGBoost
-
-XGBoost is a supervised learning algorithm, not a time-series model by itself. AgroRain will represent each province's time series using features calculated only from information available before the forecast date.
-
-```mermaid
-flowchart LR
-    A[Inspect and curate province data] --> B[Build time-ordered province series]
-    B --> C[Create lag and rolling-window features]
-    C --> D[Train XGBoost and baseline models]
-    D --> E[Evaluate with chronological backtests]
-    E --> F[Select model and forecast horizon]
-    F --> G[Generate province forecasts]
-    G --> H[Apply reviewed advisory rules]
-    E -. iterate .-> C
-```
-
-### Planned stages
-
-1. **Validate the data** — Confirm province mappings, date coverage, duplicate handling, missing values, units, and how subnational records represent rainfall. Keep the provenance of each curated series.
-2. **Establish baselines** — Evaluate simple persistence and seasonal-naive forecasts before using a more complex model.
-3. **Engineer time-series features** — For each province, create past-rainfall lags, rolling sums or averages, calendar and seasonal features, and only climate variables that are available at prediction time. Never use future observations to construct a feature.
-4. **Train XGBoost** — Start with a rainfall-amount regressor. Because rainfall contains many zero-rain observations, compare it with a two-stage alternative: an XGBoost rain/no-rain classifier followed by an amount regressor for rainy observations. Keep the simpler approach unless the comparison supports the extra complexity.
-5. **Backtest chronologically** — Train on earlier dates and validate on later dates using rolling-origin evaluation. Reserve the latest period for a final holdout where data length permits; do not randomly shuffle time-series rows.
-6. **Compare and select** — Compare XGBoost against the baselines across provinces, seasons, and heavy-rain events. Tune using validation periods only and document the selected features, horizon, and limitations.
-7. **Prepare forecasts and guidance** — Produce province-level outputs with data-freshness and uncertainty context, then connect them to transparent agricultural rules reviewed for relevant crops and seasons.
-
-### Evaluation
-
-Report metrics that reflect both ordinary and extreme rainfall, such as:
-
-- **MAE** and **RMSE** for rainfall amounts
-- Rain/no-rain **precision, recall, and F1-score** when evaluating a two-stage model
-- Performance by province, season, and heavy-rain event
-- Comparison with persistence and seasonal-naive baselines
-
-Avoid relying on a single overall score: results should make it clear where the model performs well or poorly.
+- The curated source ends in December 2019. There is no recent monthly observation in this dataset, so it cannot produce a current forecast without updated data in the same schema.
+- The target is an average of available mapped district observations. District coverage and averaging may not capture all parts of Koshi or local microclimates.
+- This is a one-month-ahead estimate, not daily or district-level rainfall. It does not predict rain probabilities, extreme events reliably, crop outcomes, or fertilizer/harvest recommendations.
+- Only one chronological holdout is reported; there are no calibrated uncertainty intervals or multi-year rolling backtests. The results are research evaluation, not evidence of operational accuracy.
 
 ## Data
 
