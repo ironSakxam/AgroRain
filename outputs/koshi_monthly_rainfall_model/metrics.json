@@ -1,0 +1,46 @@
+{
+  "province": "Koshi",
+  "target": "rainfall_mm for the following calendar month",
+  "data_rows": 468,
+  "supervised_samples": 467,
+  "data_start": "1981-01",
+  "data_end": "2019-12",
+  "split_ranges": {
+    "train": [
+      "1981-02",
+      "2008-03"
+    ],
+    "validation": [
+      "2008-04",
+      "2014-01"
+    ],
+    "test": [
+      "2014-02",
+      "2019-12"
+    ]
+  },
+  "validation": {
+    "xgboost": {
+      "samples": 70,
+      "mae_mm": 39.90368382626489,
+      "rmse_mm": 62.66759256444373
+    },
+    "seasonal_naive": {
+      "samples": 70,
+      "mae_mm": 38.51783333333333,
+      "rmse_mm": 61.23102362614523
+    }
+  },
+  "test": {
+    "xgboost": {
+      "samples": 71,
+      "mae_mm": 47.383860113654336,
+      "rmse_mm": 72.58228257897974
+    },
+    "seasonal_naive": {
+      "samples": 71,
+      "mae_mm": 45.40731220657277,
+      "rmse_mm": 82.11420718800512
+    }
+  }
+}
